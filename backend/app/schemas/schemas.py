@@ -58,6 +58,10 @@ class StudentOut(BaseModel):
     class Config:
         from_attributes = True
 
+class StudentDetailOut(StudentOut):
+    enrollments: Optional[List[EnrollmentOut]] = None
+    recent_status: Optional[EnrollmentStatusLogOut] = None
+
 class StudentCreate(BaseModel):
     name: str
     phone: Optional[str] = None
@@ -136,6 +140,22 @@ class CourseScheduleCreate(BaseModel):
     start_date: date
     end_date: Optional[date] = None
 
+class EnrollmentStatusLogOut(BaseModel):
+    id: int
+    enrollment_id: int
+    previous_status: Optional[str] = None
+    new_status: str
+    operator_id: Optional[int] = None
+    operator_name: Optional[str] = None
+    remark: Optional[str] = None
+    created_at: datetime
+    class Config:
+        from_attributes = True
+
+class EnrollmentStatusChange(BaseModel):
+    new_status: str
+    remark: Optional[str] = None
+
 class EnrollmentOut(BaseModel):
     id: int
     student_id: int
@@ -149,6 +169,7 @@ class EnrollmentOut(BaseModel):
     student: Optional[StudentOut] = None
     course: Optional[CourseOut] = None
     schedule: Optional[CourseScheduleOut] = None
+    status_logs: Optional[List[EnrollmentStatusLogOut]] = None
     class Config:
         from_attributes = True
 

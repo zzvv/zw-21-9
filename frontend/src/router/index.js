@@ -11,6 +11,7 @@ const routes = [
       { path: 'dashboard', component: () => import('../views/Dashboard.vue') },
       { path: 'teachers', component: () => import('../views/Teachers.vue') },
       { path: 'students', component: () => import('../views/Students.vue') },
+      { path: 'students/:id', component: () => import('../views/StudentDetail.vue') },
       { path: 'courses', component: () => import('../views/Courses.vue') },
       { path: 'classrooms', component: () => import('../views/Classrooms.vue') },
       { path: 'schedules', component: () => import('../views/Schedules.vue') },

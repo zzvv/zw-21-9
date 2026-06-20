@@ -3,9 +3,12 @@
     <div class="toolbar">
       <el-button type="primary" @click="openDialog()">报名登记</el-button>
       <el-select v-model="filterStatus" placeholder="状态筛选" clearable style="width: 140px; margin-left: 12px;">
-        <el-option label="进行中" value="active" />
-        <el-option label="已完成" value="completed" />
+        <el-option label="已报名" value="enrolled" />
+        <el-option label="已缴费" value="payed" />
+        <el-option label="部分退费" value="partial_refund" />
+        <el-option label="转班待确认" value="transfer_pending" />
         <el-option label="已取消" value="cancelled" />
+        <el-option label="已完成" value="completed" />
       </el-select>
     </div>
     <el-table :data="filteredList" size="small" border>
@@ -20,15 +23,18 @@
       <el-table-column prop="amount" label="金额" width="100">
         <template #default="{ row }">¥{{ row.amount }}</template>
       </el-table-column>
-      <el-table-column prop="status" label="状态" width="90">
+      <el-table-column prop="status" label="状态" width="110">
         <template #default="{ row }">
           <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="180">
+      <el-table-column label="操作" width="280">
         <template #default="{ row }">
-          <el-button v-if="row.status === 'active'" size="small" text type="primary" @click="consume(row.id)">扣课</el-button>
-          <el-button v-if="row.status === 'active'" size="small" text type="danger" @click="cancel(row.id)">取消</el-button>
+          <el-button v-if="row.status !== 'completed' && row.status !== 'cancelled'" size="small" text type="primary" @click="consume(row.id)">扣课</el-button>
+          <el-button v-if="row.status === 'enrolled'" size="small" text type="success" @click="changeStatus(row, 'payed', '确认缴费')">缴费</el-button>
+          <el-button v-if="row.status === 'payed'" size="small" text type="warning" @click="changeStatus(row, 'partial_refund', '部分退费')">退费</el-button>
+          <el-button v-if="row.status !== 'completed' && row.status !== 'cancelled'" size="small" text type="warning" @click="changeStatus(row, 'transfer_pending', '转班申请')">转班</el-button>
+          <el-button v-if="row.status !== 'completed' && row.status !== 'cancelled'" size="small" text type="danger" @click="cancel(row.id)">取消</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -64,7 +70,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { listEnrollments, createEnrollment, consumeLesson, cancelEnrollment } from '../api/enrollment.js'
+import { listEnrollments, createEnrollment, consumeLesson, cancelEnrollment, changeEnrollmentStatus } from '../api/enrollment.js'
 import { listStudents } from '../api/student.js'
 import { listCourses } from '../api/course.js'
 import { listSchedules } from '../api/schedule.js'
@@ -87,11 +93,25 @@ function weekdayText(w) {
   return map[w] || w
 }
 function statusText(s) {
-  const map = { active: '进行中', completed: '已完成', cancelled: '已取消' }
+  const map = {
+    enrolled: '已报名',
+    payed: '已缴费',
+    partial_refund: '部分退费',
+    transfer_pending: '转班待确认',
+    cancelled: '已取消',
+    completed: '已完成'
+  }
   return map[s] || s
 }
 function statusType(s) {
-  const map = { active: 'primary', completed: 'success', cancelled: 'info' }
+  const map = {
+    enrolled: 'primary',
+    payed: 'success',
+    partial_refund: 'warning',
+    transfer_pending: 'warning',
+    cancelled: 'danger',
+    completed: 'info'
+  }
   return map[s] || 'info'
 }
 
@@ -124,6 +144,16 @@ async function cancel(id) {
   await ElMessageBox.confirm('确认取消该报名？', '提示', { type: 'warning' })
   await cancelEnrollment(id)
   await load()
+}
+
+async function changeStatus(row, newStatus, actionText) {
+  try {
+    await ElMessageBox.confirm(`确认${actionText}？`, '提示', { type: 'warning' })
+    await changeEnrollmentStatus(row.id, { new_status: newStatus, remark: actionText })
+    ElMessage.success(`${actionText}成功`)
+    await load()
+  } catch {
+  }
 }
 
 onMounted(load)

@@ -90,11 +90,24 @@ class Enrollment(Base):
     total_lessons = Column(Integer, default=12)
     used_lessons = Column(Integer, default=0)
     amount = Column(Numeric(10, 2), default=0)
-    status = Column(String(20), default='active')
+    status = Column(String(20), default='enrolled')
     created_at = Column(DateTime, default=datetime.now)
     student = relationship('Student', back_populates='enrollments')
     course = relationship('Course')
     schedule = relationship('CourseSchedule')
+    status_logs = relationship('EnrollmentStatusLog', back_populates='enrollment', order_by='EnrollmentStatusLog.created_at.desc()')
+
+class EnrollmentStatusLog(Base):
+    __tablename__ = 'enrollment_status_logs'
+    id = Column(Integer, primary_key=True, index=True)
+    enrollment_id = Column(Integer, ForeignKey('enrollments.id'))
+    previous_status = Column(String(20))
+    new_status = Column(String(20), nullable=False)
+    operator_id = Column(Integer, ForeignKey('users.id'))
+    operator_name = Column(String(50))
+    remark = Column(Text)
+    created_at = Column(DateTime, default=datetime.now)
+    enrollment = relationship('Enrollment', back_populates='status_logs')
 
 class LessonRecord(Base):
     __tablename__ = 'lesson_records'

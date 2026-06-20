@@ -4,6 +4,10 @@ export function listStudents(params) {
   return request.get('/students', { params })
 }
 
+export function getStudent(id) {
+  return request.get(`/students/${id}`)
+}
+
 export function createStudent(data) {
   return request.post('/students', data)
 }
