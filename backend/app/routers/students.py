@@ -8,6 +8,20 @@ from app.routers.auth import get_current_user, require_role
 
 router = APIRouter()
 
+def ensure_initial_status_log(db: Session, enrollment: Enrollment):
+    if not enrollment.status_logs:
+        initial_log = EnrollmentStatusLog(
+            enrollment_id=enrollment.id,
+            previous_status=None,
+            new_status=enrollment.status,
+            operator_id=None,
+            operator_name='系统初始化',
+            remark='历史数据迁移，初始化状态记录'
+        )
+        db.add(initial_log)
+        db.commit()
+        db.refresh(enrollment)
+
 @router.get("", response_model=List[StudentOut])
 def list_students(q: Optional[str] = None, level: Optional[str] = None, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     query = db.query(Student)
@@ -25,6 +39,9 @@ def get_student_detail(sid: int, db: Session = Depends(get_db), current_user=Dep
     enrollments = db.query(Enrollment).filter(Enrollment.student_id == sid)\
         .options(joinedload(Enrollment.course), joinedload(Enrollment.schedule))\
         .order_by(Enrollment.created_at.desc()).all()
+    
+    for e in enrollments:
+        ensure_initial_status_log(db, e)
     
     recent_status = db.query(EnrollmentStatusLog)\
         .join(Enrollment, EnrollmentStatusLog.enrollment_id == Enrollment.id)\

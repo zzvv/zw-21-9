@@ -3,6 +3,7 @@
     <div class="toolbar">
       <el-button type="primary" @click="openDialog()">报名登记</el-button>
       <el-select v-model="filterStatus" placeholder="状态筛选" clearable style="width: 140px; margin-left: 12px;">
+        <el-option label="进行中" value="active" />
         <el-option label="已报名" value="enrolled" />
         <el-option label="已缴费" value="payed" />
         <el-option label="部分退费" value="partial_refund" />
@@ -31,7 +32,7 @@
       <el-table-column label="操作" width="280">
         <template #default="{ row }">
           <el-button v-if="row.status !== 'completed' && row.status !== 'cancelled'" size="small" text type="primary" @click="consume(row.id)">扣课</el-button>
-          <el-button v-if="row.status === 'enrolled'" size="small" text type="success" @click="changeStatus(row, 'payed', '确认缴费')">缴费</el-button>
+          <el-button v-if="row.status === 'enrolled' || row.status === 'active'" size="small" text type="success" @click="changeStatus(row, 'payed', '确认缴费')">缴费</el-button>
           <el-button v-if="row.status === 'payed'" size="small" text type="warning" @click="changeStatus(row, 'partial_refund', '部分退费')">退费</el-button>
           <el-button v-if="row.status !== 'completed' && row.status !== 'cancelled'" size="small" text type="warning" @click="changeStatus(row, 'transfer_pending', '转班申请')">转班</el-button>
           <el-button v-if="row.status !== 'completed' && row.status !== 'cancelled'" size="small" text type="danger" @click="cancel(row.id)">取消</el-button>
@@ -94,6 +95,7 @@ function weekdayText(w) {
 }
 function statusText(s) {
   const map = {
+    active: '进行中',
     enrolled: '已报名',
     payed: '已缴费',
     partial_refund: '部分退费',
@@ -105,6 +107,7 @@ function statusText(s) {
 }
 function statusType(s) {
   const map = {
+    active: 'primary',
     enrolled: 'primary',
     payed: 'success',
     partial_refund: 'warning',

@@ -135,6 +135,7 @@ const levelType = (l) => {
 }
 const statusText = (s) => {
   const map = {
+    active: '进行中',
     enrolled: '已报名',
     payed: '已缴费',
     partial_refund: '部分退费',
@@ -146,6 +147,7 @@ const statusText = (s) => {
 }
 const statusType = (s) => {
   const map = {
+    active: 'primary',
     enrolled: 'primary',
     payed: 'success',
     partial_refund: 'warning',

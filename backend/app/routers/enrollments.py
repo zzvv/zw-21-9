@@ -9,6 +9,7 @@ from app.routers.auth import get_current_user, require_role
 router = APIRouter()
 
 VALID_STATUSES = ['enrolled', 'payed', 'partial_refund', 'transfer_pending', 'cancelled', 'completed']
+LEGACY_STATUSES = ['active']
 
 def log_status_change(db: Session, enrollment: Enrollment, new_status: str, operator, remark: str = None):
     log = EnrollmentStatusLog(
@@ -22,6 +23,20 @@ def log_status_change(db: Session, enrollment: Enrollment, new_status: str, oper
     db.add(log)
     enrollment.status = new_status
 
+def ensure_initial_status_log(db: Session, enrollment: Enrollment):
+    if not enrollment.status_logs:
+        initial_log = EnrollmentStatusLog(
+            enrollment_id=enrollment.id,
+            previous_status=None,
+            new_status=enrollment.status,
+            operator_id=None,
+            operator_name='系统初始化',
+            remark='历史数据迁移，初始化状态记录'
+        )
+        db.add(initial_log)
+        db.commit()
+        db.refresh(enrollment)
+
 @router.get("", response_model=List[EnrollmentOut])
 def list_enrollments(student_id: Optional[int] = None, status: Optional[str] = None, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     q = db.query(Enrollment)
@@ -33,6 +48,7 @@ def list_enrollments(student_id: Optional[int] = None, status: Optional[str] = N
 def get_enrollment(eid: int, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     e = db.query(Enrollment).filter(Enrollment.id == eid).first()
     if not e: raise HTTPException(status_code=404, detail="报名不存在")
+    ensure_initial_status_log(db, e)
     return e
 
 @router.post("", response_model=EnrollmentOut)
@@ -74,6 +90,7 @@ def change_status(eid: int, data: EnrollmentStatusChange, db: Session = Depends(
         raise HTTPException(status_code=400, detail=f"无效状态: {data.new_status}")
     if e.status == data.new_status:
         raise HTTPException(status_code=400, detail="状态未变化")
+    ensure_initial_status_log(db, e)
     log_status_change(db, e, data.new_status, current_user, data.remark)
     db.commit()
     db.refresh(e)
